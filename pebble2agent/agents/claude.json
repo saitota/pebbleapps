@@ -1,0 +1,8 @@
+{
+  "app": "Pebble2Claude",
+  "agent": "Claude",
+  "version": "1.2.0",
+  "uuid": "4592717a-5c14-46b9-9c66-75efd24eadda",
+  "plugin": "0d33014e-5d56-42ea-9665-3ebf182b4cfb",
+  "color": "FF5555"
+}

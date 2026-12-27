@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="a11y_description">Pebble のウォッチアプリを開いている間だけ、Pixel カメラの画面を撮ってウォッチに送り、ウォッチのボタンでカメラのボタンを押します。画像はウォッチにだけ送り、ほかには送りません。</string>
+    <string name="ready">準備ができています。ウォッチで Pexel Camera を開いてください。</string>
+    <string name="turn_on">Pexel Camera をオンにしてください。オンにできないときは、アプリ情報の︙から「制限付き設定を許可」を選んでから、もう一度オンにしてください。</string>
+</resources>

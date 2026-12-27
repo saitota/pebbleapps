@@ -1,0 +1,52 @@
+{
+  "name": "pexel-camera",
+  "author": "saitotqr",
+  "version": "0.1.0",
+  "keywords": [
+    "pebble-app"
+  ],
+  "private": true,
+  "dependencies": {},
+  "pebble": {
+    "displayName": "Pexel Camera",
+    "uuid": "6f7de2a1-dd80-4668-a9fb-0f2e9a7581d7",
+    "sdkVersion": "3",
+    "enableMultiJS": false,
+    "targetPlatforms": [
+      "emery",
+      "flint",
+      "gabbro"
+    ],
+    "watchapp": {
+      "watchface": false
+    },
+    "messageKeys": {
+      "WIDTH": 1,
+      "HEIGHT": 2,
+      "ROW_BYTES": 3,
+      "CHUNK_SIZE": 4,
+      "ROUND": 6,
+      "FIT": 7,
+      "PROTOCOL_VERSION": 8,
+      "BITS_PER_PIXEL": 9,
+      "FRAME_OFFSET": 10,
+      "FRAME_DATA": 11,
+      "SHUTTER": 20,
+      "STATUS": 21,
+      "ZOOM": 22
+    },
+    "resources": {
+      "media": []
+    },
+    "companionApp": {
+      "android": {
+        "url": "https://github.com/saitota/pebbleapps/tree/main/pexel-camera",
+        "apps": [
+          {
+            "package": "io.github.saitotqr.pexelcamera"
+          }
+        ]
+      }
+    }
+  }
+}

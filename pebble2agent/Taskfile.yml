@@ -1,0 +1,57 @@
+version: '3'
+
+vars:
+  AGENT: '{{.AGENT | default "muse"}}'
+
+tasks:
+  default:
+    desc: 利用可能なコマンドを表示
+    cmds:
+      - task --list
+
+  test:
+    desc: 単体テスト
+    cmds:
+      - node --test test/
+
+  generate:
+    desc: agents/<AGENT>.json から build/<AGENT>/ に SDK のプロジェクトを作る（AGENT=muse など）
+    cmds:
+      - node tools/variant.mjs {{.AGENT}}
+
+  icons:
+    desc: アイコンを描き直す（agents/<AGENT>.png と store/<AGENT>/、AGENT=muse など）
+    cmds:
+      - node tools/icons.mjs {{.AGENT}}
+
+  screenshots:
+    desc: ストア用のスクリーンショットをエミュレータで撮る（store/<AGENT>/、AGENT=muse など）
+    cmds:
+      - node tools/screenshots.mjs {{.AGENT}}
+
+  publish:
+    desc: ストアに出す。初回はストアのページも作る（AGENT=muse NOTES="..."）
+    deps: [build]
+    cmds:
+      - node tools/publish.mjs {{.AGENT}} "{{.NOTES}}"
+
+  build:
+    desc: ウォッチアプリをビルド（AGENT=muse など）
+    deps: [generate]
+    dir: build/{{.AGENT}}
+    cmds:
+      - pebble build
+
+  install:
+    desc: USB でつないだスマホ経由でウォッチアプリを入れる（AGENT=muse など）
+    deps: [build]
+    dir: build/{{.AGENT}}
+    cmds:
+      - pebble install --adb
+
+  emulator:
+    desc: エミュレータでウォッチアプリを動かす（AGENT=muse PLATFORM=gabbro など）
+    deps: [build]
+    dir: build/{{.AGENT}}
+    cmds:
+      - pebble install --emulator {{.PLATFORM | default "gabbro"}}

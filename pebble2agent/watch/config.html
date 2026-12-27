@@ -1,0 +1,70 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Settings</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font: 16px system-ui, -apple-system, sans-serif; margin: 0; padding: 20px; }
+  h1 { font-size: 22px; margin: 0 0 20px; }
+  label { display: flex; align-items: center; gap: 12px; font-size: 17px; }
+  input { width: 22px; height: 22px; }
+  p { font-size: 14px; opacity: .7; margin: 8px 0 0 34px; }
+  p.status { margin: 0 0 12px; }
+</style>
+</head>
+<body>
+<h1 id="title">&nbsp;</h1>
+<p id="status" class="status" role="status">Connecting...</p>
+<label><input type="checkbox" id="confirm" disabled> Confirm before sending</label>
+<p>Show what you said on the watch first. SELECT sends, BACK says it again.</p>
+<script>
+  var box = document.getElementById("confirm");
+  var statusLine = document.getElementById("status");
+  var RETRY_MS = 1000;
+  var ATTEMPTS = 10;
+  var loaded = false;
+
+  // The Pebble app answers {error} when the phone script hasn't started yet or doesn't reply in time.
+  function ask(message) {
+    return Pebble.sendMessage("pkjs", message).then(function (reply) {
+      if (!reply || reply.error) throw new Error(reply ? reply.error : "no reply");
+      return reply;
+    });
+  }
+
+  function show(settings) {
+    loaded = true;
+    statusLine.hidden = true;
+    document.getElementById("title").textContent = settings.app;
+    document.title = settings.app;
+    box.style.accentColor = "#" + settings.color;
+    box.checked = settings.confirm;
+    box.disabled = false;
+  }
+
+  box.onchange = function () {
+    ask({ type: "set", confirm: box.checked }).then(show, function () {
+      statusLine.textContent = "Couldn't save. Change it again.";
+      statusLine.hidden = false;
+    });
+  };
+
+  function load(attempt) {
+    ask({ type: "get" }).then(show, function () {
+      if (loaded) return;
+      if (attempt < ATTEMPTS) {
+        setTimeout(function () { load(attempt + 1); }, RETRY_MS);
+        return;
+      }
+      statusLine.textContent = "Couldn't reach the app. Close this page and open it again.";
+    });
+  }
+
+  Pebble.addEventListener("ready", function (e) {
+    if (e.target === "pkjs") load(1);
+  });
+</script>
+</body>
+</html>

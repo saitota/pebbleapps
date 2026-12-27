@@ -1,0 +1,121 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pindex01</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font: 16px system-ui, -apple-system, sans-serif; margin: 0; padding: 20px; }
+  fieldset { border: 0; margin: 0; padding: 0; }
+  h1 { font-size: 22px; margin: 0 0 20px; }
+  h2 { font-size: 15px; margin: 28px 0 8px; opacity: .7; font-weight: 600; }
+  .row { display: flex; align-items: center; gap: 12px; margin: 10px 0; }
+  .row span { width: 128px; font-weight: 600; }
+  select { flex: 1; min-width: 0; padding: 10px; font-size: 16px; border-radius: 8px; border: 1px solid rgba(128,128,128,.5); background: transparent; color: inherit; }
+  label { display: flex; align-items: center; gap: 12px; font-size: 17px; }
+  input { width: 22px; height: 22px; accent-color: #ff4136; }
+  p { font-size: 14px; opacity: .7; margin: 8px 0 0 34px; }
+  p.lead { margin: 0 0 8px; }
+  p.status { margin: 0 0 8px; }
+</style>
+</head>
+<body>
+<h1>Pindex01</h1>
+<p id="status" class="status" role="status">Connecting to Pindex01...</p>
+<fieldset id="form" disabled>
+<h2>Buttons in Pindex01</h2>
+<p class="lead">When you open Pindex01 from the app list, each button starts recording for:</p>
+<div class="row"><span>UP</span><select data-group="buttons" data-index="0"></select></div>
+<div class="row"><span>SELECT</span><select data-group="buttons" data-index="1"></select></div>
+<div class="row"><span>DOWN</span><select data-group="buttons" data-index="2"></select></div>
+<h2>Saving</h2>
+<label><input type="checkbox" id="confirm"> Confirm before saving</label>
+<p>Show what you said on the watch first. SELECT saves, BACK says it again.</p>
+<h2>Quick Launch</h2>
+<p class="lead">When your watch's Quick Launch opens Pindex01, start recording right away for:</p>
+<div class="row"><span>Hold Up</span><select data-group="quick" data-index="0" data-button="UP"></select></div>
+<div class="row"><span>Hold Select</span><select data-group="quick" data-index="1" data-button="SELECT"></select></div>
+<div class="row"><span>Hold Down</span><select data-group="quick" data-index="2" data-button="DOWN"></select></div>
+<div class="row"><span>Hold Back</span><select data-group="quick" data-index="3"></select></div>
+<div class="row"><span>Tap Up</span><select data-group="quick" data-index="4" data-button="UP"></select></div>
+<div class="row"><span>Tap Down</span><select data-group="quick" data-index="5" data-button="DOWN"></select></div>
+<div class="row"><span>Hold Back + Up</span><select data-group="quick" data-index="6"></select></div>
+<div class="row"><span>Hold Up + Down</span><select data-group="quick" data-index="7"></select></div>
+</fieldset>
+<script>
+  var selects = Array.prototype.slice.call(document.querySelectorAll("select"));
+  var box = document.getElementById("confirm");
+  var statusLine = document.getElementById("status");
+  var RETRY_MS = 1000;
+  var ATTEMPTS = 10;
+  var loaded = false;
+
+  function group(name) {
+    return selects.filter(function (select) { return select.dataset.group === name; });
+  }
+
+  // The Pebble app answers {error} when Pindex01's phone script hasn't started yet or doesn't reply in time.
+  function ask(message) {
+    return Pebble.sendMessage("pkjs", message).then(function (reply) {
+      if (!reply || reply.error) throw new Error(reply ? reply.error : "no reply");
+      return reply;
+    });
+  }
+
+  function send(changes) {
+    statusLine.hidden = true;
+    return ask({ type: "set", settings: changes }).then(show, function () {
+      statusLine.textContent = "Couldn't save. Change it again.";
+      statusLine.hidden = false;
+    });
+  }
+
+  function show(settings) {
+    selects.forEach(function (select) { select.value = settings[select.dataset.group][select.dataset.index]; });
+    box.checked = settings.confirm;
+  }
+
+  selects.forEach(function (select) {
+    select.onchange = function () {
+      var changes = {};
+      changes[select.dataset.group] = group(select.dataset.group).map(function (s) { return Number(s.value); });
+      send(changes);
+    };
+  });
+  box.onchange = function () { send({ confirm: box.checked }); };
+
+  function fill(settings) {
+    if (loaded) return;
+    loaded = true;
+    selects.forEach(function (select) {
+      settings.destinations.forEach(function (name, dest) {
+        select.add(new Option(name, dest));
+      });
+      if (select.dataset.group === "quick" && select.dataset.button) {
+        select.add(new Option("Inherit (" + select.dataset.button + " in Pindex01)", settings.inherit));
+      }
+      select.add(new Option(select.dataset.group === "quick" ? "Just open Pindex01" : "None", settings.none));
+    });
+    show(settings);
+    statusLine.hidden = true;
+    document.getElementById("form").disabled = false;
+  }
+
+  function load(attempt) {
+    ask({ type: "get" }).then(fill, function () {
+      if (loaded) return;
+      if (attempt < ATTEMPTS) {
+        setTimeout(function () { load(attempt + 1); }, RETRY_MS);
+        return;
+      }
+      statusLine.textContent = "Couldn't reach Pindex01. Close this page and open it again.";
+    });
+  }
+
+  Pebble.addEventListener("ready", function (e) {
+    if (e.target === "pkjs") load(1);
+  });
+</script>
+</body>
+</html>

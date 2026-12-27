@@ -1,0 +1,38 @@
+version: '3'
+
+tasks:
+  default:
+    desc: 利用可能なコマンドを表示
+    cmds:
+      - task --list
+
+  test:
+    desc: PebbleKit JS の単体テスト
+    dir: watch
+    cmds:
+      - node --test test/
+
+  build:
+    desc: ウォッチアプリをビルド
+    dir: watch
+    cmds:
+      - pebble build
+
+  install:
+    desc: USB でつないだスマホ経由でウォッチアプリを入れる
+    dir: watch
+    deps: [build]
+    cmds:
+      - pebble install --adb
+
+  emulator:
+    desc: エミュレータでウォッチアプリを動かす（PLATFORM=gabbro など）
+    dir: watch
+    cmds:
+      - pebble build
+      - pebble install --emulator {{.PLATFORM | default "gabbro"}}
+
+  icons:
+    desc: アイコンの PNG を描き直す
+    cmds:
+      - python3 tools/icons.py

@@ -1,0 +1,22 @@
+Add to Google Tasks, right from your Pebble.
+
+Press a button, say it, done. Pebble2GoogleTasks adds what you say as a task in Google Tasks through the official Google Tasks & Keep plugin by Pebble. No API key or extra phone app needed.
+
+HOW TO SET UP
+1. In the Pebble app, open Apps > Plugins, search for "Google Tasks", and install the Google Tasks & Keep plugin by Pebble.
+2. Open the plugin and tap Settings. Tap "Sign in with Google". There is nothing else to choose.
+3. Install Pebble2GoogleTasks and allow it to add tasks through the plugin when asked.
+
+TIP: ADD IT TO QUICK LAUNCH
+On your watch, open Settings > Quick Launch and pick Pebble2GoogleTasks. Then just hold that button on your watchface and start talking.
+
+HOW IT WORKS
+Pebble2GoogleTasks starts listening as soon as it opens. Press Select to stop. Your watch buzzes, shows the task, and closes on its own.
+
+Tasks go to My Tasks with no due date, and a trailing period is left off. Look for them in the Google Tasks app: Google Calendar only shows tasks that have a date. Pebble2GoogleTasks adds tasks only, not Keep notes.
+
+SETTINGS
+- Confirm before sending: check what you said before it's added.
+
+Requires a Pebble with a microphone, Pebble app 2.0 or later, and the Google Tasks & Keep plugin.
+Pebble2GoogleTasks is an independent app and is not made by Google or Core Devices.

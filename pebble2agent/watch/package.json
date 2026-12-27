@@ -1,0 +1,52 @@
+{
+  "name": "pebble2agent",
+  "author": "saitotqr",
+  "version": "0.0.0",
+  "keywords": [
+    "pebble-app"
+  ],
+  "private": true,
+  "dependencies": {},
+  "pebble": {
+    "displayName": "pebble2agent",
+    "uuid": "00000000-0000-0000-0000-000000000000",
+    "sdkVersion": "3",
+    "enableMultiJS": true,
+    "targetPlatforms": [
+      "basalt",
+      "chalk",
+      "diorite",
+      "emery",
+      "flint",
+      "gabbro"
+    ],
+    "watchapp": {
+      "watchface": false
+    },
+    "capabilities": [
+      "configurable"
+    ],
+    "messageKeys": [
+      "ID",
+      "TEXT",
+      "OK",
+      "RESULT",
+      "CONFIRM",
+      "WAIT",
+      "REPLY",
+      "FROM"
+    ],
+    "resources": {
+      "media": [
+        {
+          "type": "bitmap",
+          "name": "IMAGE_MENU_ICON",
+          "file": "images/menu_icon.png",
+          "menuIcon": true
+        }
+      ]
+    },
+    "configPage": "config.html",
+    "usesPermissions": []
+  }
+}

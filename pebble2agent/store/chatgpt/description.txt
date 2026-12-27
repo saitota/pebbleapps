@@ -1,0 +1,21 @@
+Talk to ChatGPT, right from your Pebble.
+
+Press a button, say it, done. Pebble2ChatGPT sends what you say to ChatGPT through the official ChatGPT plugin by Pebble. No API key or extra phone app needed.
+
+HOW TO SET UP
+1. In the Pebble app, open Apps > Plugins, search for "ChatGPT", and install the ChatGPT plugin by Pebble.
+2. Open the plugin and tap Settings. Under Account, tap "Sign in with ChatGPT".
+3. Under "Hold to speak", choose where messages go: your Dot, a new chat, or a chat or Codex session. It mentions Index, but Pebble2ChatGPT uses it too.
+4. Install Pebble2ChatGPT and allow it to send messages to ChatGPT when asked.
+
+TIP: ADD IT TO QUICK LAUNCH
+On your watch, open Settings > Quick Launch and pick Pebble2ChatGPT. Then just hold that button on your watchface and start talking.
+
+HOW IT WORKS
+Pebble2ChatGPT starts listening as soon as it opens. Press Select to stop. Your watch buzzes, shows what was sent, and closes on its own. ChatGPT replies in the ChatGPT app.
+
+SETTINGS
+- Confirm before sending: check what you said before it's sent.
+
+Requires a Pebble with a microphone, Pebble app 2.0 or later, and the ChatGPT plugin.
+Pebble2ChatGPT is an independent app and is not made by OpenAI or Core Devices.

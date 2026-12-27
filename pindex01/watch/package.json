@@ -1,0 +1,58 @@
+{
+  "name": "pindex01",
+  "author": "saitotqr",
+  "version": "1.4.0",
+  "keywords": [
+    "pebble-app"
+  ],
+  "private": true,
+  "dependencies": {},
+  "pebble": {
+    "displayName": "Pindex01",
+    "uuid": "3f9c2b7e-5a41-4d8e-9b6a-1c0e7d2f4a85",
+    "sdkVersion": "3",
+    "enableMultiJS": true,
+    "targetPlatforms": [
+      "emery",
+      "gabbro"
+    ],
+    "watchapp": {
+      "watchface": false
+    },
+    "capabilities": [
+      "configurable"
+    ],
+    "messageKeys": [
+      "DEST",
+      "TEXT",
+      "OK",
+      "RESULT",
+      "CONFIRM",
+      "BUTTONS",
+      "QUICK"
+    ],
+    "resources": {
+      "media": [
+        {
+          "type": "bitmap",
+          "name": "IMAGE_MENU_ICON",
+          "file": "images/menu_icon.png",
+          "menuIcon": true
+        }
+      ]
+    },
+    "configPage": "config.html",
+    "usesPermissions": [
+      {
+        "name": "WriteIndexNotes",
+        "reason": "To save what you say to your Index notes",
+        "required": true
+      },
+      {
+        "name": "WriteIndexReminders",
+        "reason": "To save what you say to your Index reminders and lists",
+        "required": true
+      }
+    ]
+  }
+}

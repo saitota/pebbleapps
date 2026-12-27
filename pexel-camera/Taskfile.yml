@@ -1,0 +1,91 @@
+version: '3'
+
+vars:
+  REPO: saitota/pebbleapps
+  SIGNING_DIR: '{{.PEXEL_SIGNING_DIR | default (printf "%s/.config/pexel-camera" .HOME)}}'
+  VERSION:
+    sh: node -p "require('./watch/package.json').version"
+
+tasks:
+  default:
+    desc: 利用可能なコマンドを表示
+    cmds:
+      - task --list
+
+  test:
+    desc: Android の単体テスト
+    dir: android
+    cmds:
+      - ./gradlew -q testDebugUnitTest
+
+  build:
+    desc: ウォッチアプリと APK をビルド
+    cmds:
+      - cd watch && pebble build
+      - cd android && ./gradlew -q assembleDebug
+
+  install:
+    desc: USB でつないだスマホに APK とウォッチアプリを入れる
+    deps: [build]
+    cmds:
+      - adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+      - cd watch && pebble install --adb
+
+  emulator:
+    desc: エミュレータでウォッチアプリを動かす（PLATFORM=gabbro など）
+    dir: watch
+    cmds:
+      - pebble build
+      - pebble install --emulator {{.PLATFORM | default "gabbro"}}
+
+  keystore:
+    desc: APK の署名鍵を作る（最初に1回だけ。なくすと、配った APK を更新できなくなる）
+    status:
+      - test -f "{{.SIGNING_DIR}}/release.jks"
+    cmds:
+      - mkdir -p -m 700 "{{.SIGNING_DIR}}"
+      - install -m 600 /dev/null "{{.SIGNING_DIR}}/password"
+      - openssl rand -hex 24 > "{{.SIGNING_DIR}}/password"
+      - keytool -genkeypair -keystore "{{.SIGNING_DIR}}/release.jks" -storetype PKCS12 -storepass:file "{{.SIGNING_DIR}}/password" -alias release -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=Pexel Camera"
+      - chmod 600 "{{.SIGNING_DIR}}/release.jks"
+      - echo "{{.SIGNING_DIR}} をバックアップしてください"
+
+  apk:
+    desc: 署名した APK を build/ に作る
+    preconditions:
+      - sh: test -f "{{.SIGNING_DIR}}/release.jks"
+        msg: 署名鍵がありません。task keystore で作ってください
+    cmds:
+      - |
+        export PEXEL_KEYSTORE="{{.SIGNING_DIR}}/release.jks" PEXEL_KEYSTORE_PASSWORD="$(cat "{{.SIGNING_DIR}}/password")"
+        cd android && ./gradlew -q assembleRelease
+      - mkdir -p build
+      - cp android/app/build/outputs/apk/release/app-release.apk build/pexel-camera-{{.VERSION}}.apk
+
+  pbw:
+    desc: ウォッチアプリの pbw を build/ に作る
+    cmds:
+      - cd watch && pebble build
+      - mkdir -p build
+      - cp watch/build/watch.pbw build/pexel-camera-{{.VERSION}}.pbw
+
+  publish:
+    desc: APK と pbw を GitHub Release に出す。版は watch/package.json（NOTES="..."）
+    requires:
+      vars: [NOTES]
+    env:
+      NOTES: '{{.NOTES}}'
+    preconditions:
+      - sh: command -v pebble
+        msg: pebble CLI がありません
+      - sh: test -z "$(git status --porcelain)"
+        msg: コミットしていない変更があります
+      - sh: git fetch -q origin main && test "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)"
+        msg: push した main の先頭で実行してください
+      - sh: '! gh release view pexel-camera-v{{.VERSION}} --repo {{.REPO}}'
+        msg: "{{.VERSION}} はもう出ています。watch/package.json の version を上げてください"
+    cmds:
+      - task: test
+      - task: apk
+      - task: pbw
+      - gh release create pexel-camera-v{{.VERSION}} build/pexel-camera-{{.VERSION}}.apk build/pexel-camera-{{.VERSION}}.pbw --repo {{.REPO}} --target "$(git rev-parse HEAD)" --title "Pexel Camera {{.VERSION}}" --notes "$NOTES"

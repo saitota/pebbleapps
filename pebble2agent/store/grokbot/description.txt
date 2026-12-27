@@ -1,0 +1,23 @@
+Talk to Grok Bot, right from your Pebble.
+
+Press a button, say it, done. Pebble2GrokBot sends what you say to your Grok Bot through the official Grok Bot plugin by Pebble, and shows the reply on your watch. No API key or extra phone app needed.
+
+HOW TO SET UP
+1. In the Pebble app, open Apps > Plugins, search for "Grok Bot", and install the Grok Bot plugin by Pebble.
+2. Open the plugin and tap Settings. Tap "Sign in to Grok Bot" and use the same account as in the Grok Bot app.
+3. Under "Hold to speak", pick your bot. It mentions Index, but Pebble2GrokBot sends to this bot and shows its replies. No bots? Create one in the Grok Bot app, then tap "Reload bots" under Account.
+4. Install Pebble2GrokBot and allow it to send messages to Grok Bot when asked.
+
+TIP: ADD IT TO QUICK LAUNCH
+On your watch, open Settings > Quick Launch and pick Pebble2GrokBot. Then just hold that button on your watchface and start talking.
+
+HOW IT WORKS
+Pebble2GrokBot starts listening as soon as it opens. Press Select to stop. Your watch buzzes when the message is sent, and again when the reply arrives, with the replying bot's name on top. Scroll with Up and Down, and press Back to close. If no reply comes within two minutes, read it later in the Grok Bot app.
+
+To send one message to another bot, start with its name: "Tell the work bot to …" goes to the bot whose name or nickname contains "work". Set short nicknames in the plugin's settings under "Edit names".
+
+SETTINGS
+- Confirm before sending: check what you said before it's sent.
+
+Requires a Pebble with a microphone, Pebble app 2.0 or later, and the Grok Bot plugin.
+Pebble2GrokBot is an independent app and is not made by X Corp. or Core Devices.

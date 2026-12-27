@@ -1,0 +1,195 @@
+version: '3'
+
+vars:
+  PROJECT_ID:
+    sh: grep -s '^GCP_PROJECT_ID=' .env | cut -d= -f2-
+  REGION: asia-northeast1
+  FUNCTION: pebble-index01-slackhook
+  RUNTIME: go126
+  ENTRY_POINT: PebbleIndexSlackhook
+
+tasks:
+  default:
+    desc: 利用可能なコマンドを表示
+    cmds:
+      - task --list
+
+  lint:
+    desc: フォーマット・静的解析
+    cmds:
+      - test -z "$(gofmt -l .)" || (gofmt -l . && exit 1)
+      - go vet ./...
+
+  test:
+    desc: ユニットテスト実行
+    deps: [lint]
+    cmds:
+      - go test ./...
+
+  dev:
+    desc: ローカルサーバー起動（.envの値を使用）
+    cmds:
+      - |
+        set -a && source .env && set +a
+        go run ./cmd/local
+
+  test:local:
+    desc: ローカルサーバーへPebble形式のmultipartを送信
+    cmds:
+      - |
+        source .env
+        curl -sS -X POST http://localhost:8080 \
+          -H "X-Auth: $AUTH_TOKEN" \
+          -H "X-Index-Trigger: single-click-hold" \
+          -F "transcription=ローカルテスト送信" \
+          -F "recordedAt=$(($(date +%s) * 1000))" \
+          -F "client=ring"
+
+  test:local:double:
+    desc: ローカルサーバーへダブルクリック（Claude転送）としてmultipartを送信
+    cmds:
+      - |
+        source .env
+        curl -sS -X POST http://localhost:8080 \
+          -H "X-Auth: $AUTH_TOKEN" \
+          -H "X-Index-Trigger: double-click-hold" \
+          -F "transcription=ローカルテスト質問" \
+          -F "recordedAt=$(($(date +%s) * 1000))" \
+          -F "client=ring"
+
+  gcp:auth:
+    desc: gcloudのプロジェクト切替（プロジェクト作成と課金紐付けはコンソールで実施）
+    cmds:
+      - gcloud config set project {{.PROJECT_ID}}
+      - gcloud auth application-default set-quota-project {{.PROJECT_ID}}
+
+  gcp:setup:
+    desc: 必要なGoogle Cloud APIを有効化
+    cmds:
+      - gcloud services enable cloudfunctions.googleapis.com run.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com secretmanager.googleapis.com --project={{.PROJECT_ID}}
+
+  secret:create:
+    desc: .envからSecret Managerへシークレットをべき等作成
+    cmds:
+      - |
+        source .env
+        for entry in "slack-webhook-url:$SLACK_WEBHOOK_URL" "auth-token:$AUTH_TOKEN"; do
+          name="${entry%%:*}"; value="${entry#*:}"
+          if gcloud secrets describe "$name" --project={{.PROJECT_ID}} >/dev/null 2>&1; then
+            echo "secret $name already exists"
+          else
+            printf '%s' "$value" | gcloud secrets create "$name" --data-file=- --project={{.PROJECT_ID}}
+          fi
+        done
+
+  secret:update:
+    desc: .envの値でシークレットの新バージョンを追加
+    cmds:
+      - |
+        source .env
+        printf '%s' "$SLACK_WEBHOOK_URL" | gcloud secrets versions add slack-webhook-url --data-file=- --project={{.PROJECT_ID}}
+        printf '%s' "$AUTH_TOKEN" | gcloud secrets versions add auth-token --data-file=- --project={{.PROJECT_ID}}
+
+  secret:iam:
+    desc: 実行サービスアカウントへシークレット参照権限を付与
+    vars:
+      PROJECT_NUMBER:
+        sh: gcloud projects describe {{.PROJECT_ID}} --format="value(projectNumber)"
+    cmds:
+      - |
+        for name in slack-webhook-url auth-token; do
+          gcloud secrets add-iam-policy-binding "$name" \
+            --member="serviceAccount:{{.PROJECT_NUMBER}}-compute@developer.gserviceaccount.com" \
+            --role="roles/secretmanager.secretAccessor" \
+            --project={{.PROJECT_ID}}
+        done
+
+  gcs:setup:
+    desc: session_id保存用バケットをべき等作成し実行サービスアカウントへ権限を付与
+    vars:
+      PROJECT_NUMBER:
+        sh: gcloud projects describe {{.PROJECT_ID}} --format="value(projectNumber)"
+    cmds:
+      # デプロイ時と同じバケットを作るため.envのSESSION_STATE_BUCKETを唯一の出所にする
+      - |
+        source .env
+        gcloud storage buckets describe gs://$SESSION_STATE_BUCKET --project={{.PROJECT_ID}} >/dev/null 2>&1 || \
+          gcloud storage buckets create gs://$SESSION_STATE_BUCKET --project={{.PROJECT_ID}} --location={{.REGION}} --uniform-bucket-level-access
+        gcloud storage buckets add-iam-policy-binding gs://$SESSION_STATE_BUCKET \
+          --member="serviceAccount:{{.PROJECT_NUMBER}}-compute@developer.gserviceaccount.com" \
+          --role="roles/storage.objectAdmin" \
+          --project={{.PROJECT_ID}}
+
+  claude:setup:
+    desc: Managed AgentsのAgent/Environmentを作成しIDを表示（表示された値を.envのAGENT_ID/ENVIRONMENT_IDに記入する）
+    cmds:
+      - |
+        source .env
+        go run ./cmd/setup
+
+  setup:production:
+    desc: 本番環境の初期セットアップ一式（課金設定後に一度実行）
+    cmds:
+      - task: gcp:auth
+      - task: gcp:setup
+      - task: secret:create
+      - task: secret:iam
+      - task: gcs:setup
+
+  deploy:
+    desc: Cloud Run Functionsへデプロイ
+    deps: [test]
+    cmds:
+      # --max-instances=1 はclaude.goのclaudeMuによるセッション直列化の前提。増やすなら排他方式を見直す
+      - |
+        source .env
+        gcloud functions deploy {{.FUNCTION}} --gen2 --runtime={{.RUNTIME}} --source=. --entry-point={{.ENTRY_POINT}} --trigger-http --allow-unauthenticated --region={{.REGION}} --project={{.PROJECT_ID}} --set-secrets="SLACK_WEBHOOK_URL=slack-webhook-url:latest,AUTH_TOKEN=auth-token:latest" --set-env-vars="ANTHROPIC_API_KEY=$ANTHROPIC_API_KEY,AGENT_ID=$AGENT_ID,ENVIRONMENT_ID=$ENVIRONMENT_ID,SESSION_STATE_BUCKET=$SESSION_STATE_BUCKET" --memory=256Mi --max-instances=1
+      - task: wait-deploy
+      # レスポンス返却後もバックグラウンドでClaude応答を処理するため
+      - gcloud run services update {{.FUNCTION}} --no-cpu-throttling --region={{.REGION}} --project={{.PROJECT_ID}}
+      - task: url
+
+  wait-deploy:
+    desc: デプロイ完了を待機
+    cmds:
+      - |
+        for i in {1..30}; do
+          status=$(gcloud functions describe {{.FUNCTION}} --gen2 --region={{.REGION}} --project={{.PROJECT_ID}} --format="value(state)")
+          if [ "$status" = "ACTIVE" ]; then
+            echo "Deployment completed"
+            break
+          fi
+          echo "Waiting for deployment... ($i/30)"
+          sleep 10
+        done
+
+  url:
+    desc: Pebbleアプリに設定する値一式を表示
+    cmds:
+      - |
+        source .env
+        URL=$(gcloud functions describe {{.FUNCTION}} --gen2 --region={{.REGION}} --project={{.PROJECT_ID}} --format="value(url)")
+        echo "==== Pebbleアプリ Webhook設定 ===="
+        echo "URL:          $URL"
+        echo "Header name:  X-Auth"
+        echo "Header value: $AUTH_TOKEN"
+        echo "Payload:      Transcription only"
+        echo "Trigger:      Both"
+
+  test:remote:
+    desc: 本番へPebble形式のmultipartを送信しSlack投稿を実確認
+    cmds:
+      - |
+        source .env
+        URL=$(gcloud functions describe {{.FUNCTION}} --gen2 --region={{.REGION}} --project={{.PROJECT_ID}} --format="value(url)")
+        curl -sS -X POST "$URL" \
+          -H "X-Auth: $AUTH_TOKEN" \
+          -H "X-Index-Trigger: single-click-hold" \
+          -F "transcription=本番疎通テスト" \
+          -F "recordedAt=$(($(date +%s) * 1000))" \
+          -F "client=ring"
+
+  logs:
+    desc: 関数のログ確認
+    cmds:
+      - gcloud functions logs read {{.FUNCTION}} --gen2 --region={{.REGION}} --project={{.PROJECT_ID}} --limit=20

@@ -1,0 +1,17 @@
+build/
+node_modules/
+
+.env
+.env.local
+android/local.properties
+*.jks
+*.keystore
+
+*.test
+*.out
+*.log
+
+.DS_Store
+.idea/
+.vscode/
+.playwright-mcp/

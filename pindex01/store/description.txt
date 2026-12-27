@@ -1,0 +1,27 @@
+Index 01-style note taking, right on your Pebble.
+
+Hold a button, say it, done. Pindex01 saves what you say straight to Index in the Pebble app: Notes to self, Reminders, or your Shopping list. Speech recognition and saving both happen in the Pebble app, so there is no account, API key, or extra phone app to set up.
+
+HOW IT WORKS
+Put Pindex01 on a Quick Launch shortcut on your watch and it starts listening the moment you press it. By default, Up, Select and Down open the same list as those buttons in Pindex01:
+- Hold Up: Reminders
+- Hold Select: Notes to self
+- Hold Down: Shopping list
+Press Select to stop recording. Your watch buzzes, shows what was saved and where, and Pindex01 closes on its own.
+
+Reminders can have a time: say "Buy milk tomorrow at 9am" or "Call mom in 2 hours" and the reminder is set for then. Times are read in English only.
+
+SET UP
+1. Turn on Index in the Pebble app.
+2. Allow Pindex01 to save Index notes and add reminders and list items.
+3. On your watch, open Settings > Quick Launch and set the shortcuts you want to Pindex01.
+
+SETTINGS
+- Quick Launch: choose a different list for any shortcut, or just open Pindex01.
+- Buttons in Pindex01: choose a list for each button when you open Pindex01 from the app menu, or turn a button off.
+- Confirm before saving: check what you said before it's saved.
+
+Items go wherever Index sends them, so if you've connected Index to another notes or reminders app, they land there too.
+
+Requires Pebble Time 2 or Pebble Round 2, and Pebble app 2.0 or later.
+Pindex01 is an independent app and is not made by Core Devices.

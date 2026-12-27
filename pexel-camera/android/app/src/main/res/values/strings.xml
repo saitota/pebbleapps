@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Pexel Camera</string>
+    <string name="a11y_description">While the Pebble watchapp is open, Pexel Camera captures the Pixel Camera screen, sends it to your watch, and presses the camera buttons when you press the watch buttons. Images go only to your watch.</string>
+    <string name="ready">Ready. Open Pexel Camera on your watch.</string>
+    <string name="turn_on">Turn on Pexel Camera. If Android blocks it, open App info, tap ⋮, choose Allow restricted settings, and try again.</string>
+</resources>

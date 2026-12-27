@@ -1,0 +1,21 @@
+Talk to Claude and Claude Duet, right from your Pebble.
+
+Press a button, say it, done. Pebble2Claude sends what you say to Claude through the official Claude plugin by Pebble. No API key or extra phone app needed.
+
+HOW TO SET UP
+1. In the Pebble app, open Apps > Plugins, search for "Claude", and install the Claude plugin by Pebble.
+2. Open the plugin and tap Settings. Tap "Connect Claude" and sign in with your Claude account (pick an organization if asked).
+3. Under "Hold to speak", choose where messages go: Claude Duet, a new chat, or a chat or Claude Code session. It mentions Index, but Pebble2Claude uses it too.
+4. Install Pebble2Claude and allow it to send messages to Claude when asked.
+
+TIP: ADD IT TO QUICK LAUNCH
+On your watch, open Settings > Quick Launch and pick Pebble2Claude. Then just hold that button on your watchface and start talking.
+
+HOW IT WORKS
+Pebble2Claude starts listening as soon as it opens. Press Select to stop. Your watch buzzes, shows what was sent, and closes on its own. Claude replies in the Claude app.
+
+SETTINGS
+- Confirm before sending: check what you said before it's sent.
+
+Requires a Pebble with a microphone, Pebble app 2.0 or later, and the Claude plugin.
+Pebble2Claude is an independent app and is not made by Anthropic or Core Devices.
