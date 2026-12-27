@@ -18,6 +18,7 @@ enum {
   STATUS_INCOMPATIBLE = 3,
   STATUS_ACCESSIBILITY_OFF = 4,
   STATUS_ZOOM_UNAVAILABLE = 5,
+  STATUS_CAMERA_GONE = 6,
 };
 
 static Window *s_window;
@@ -37,6 +38,7 @@ static AppTimer *s_guide_timer;
 static bool s_fit;
 static bool s_stopped;
 static bool s_guide_shown;
+static bool s_camera_gone;
 
 static void schedule(AppTimer **timer, uint32_t ms, AppTimerCallback callback) {
   if (*timer) {
@@ -149,6 +151,11 @@ static void receive_frame(Tuple *offset, Tuple *data) {
   memcpy(gbitmap_get_data(s_frame) + start, data->value->data, data->length);
   if (start + data->length == s_frame_size) {
     layer_mark_dirty(bitmap_layer_get_layer(s_bitmap_layer));
+    if (s_camera_gone) {
+      s_camera_gone = false;
+      cancel(&s_hide_text_timer);
+      layer_set_hidden(text_layer_get_layer(s_text_layer), true);
+    }
     if (!s_hide_text_timer) {
       layer_set_hidden(text_layer_get_layer(s_text_layer), true);
     }
@@ -173,6 +180,19 @@ static void receive_status(uint8_t status) {
     case STATUS_ACCESSIBILITY_OFF:
       show_text("Turn on Pexel Camera on phone");
       return;
+  }
+  if (status == STATUS_CAMERA_GONE) {
+    // Black replaces the old image, and the message stays until the next full frame.
+    s_camera_gone = true;
+    memset(gbitmap_get_data(s_frame), 0, s_frame_size);
+    layer_mark_dirty(bitmap_layer_get_layer(s_bitmap_layer));
+    dismiss_guide();
+    vibes_short_pulse();
+    show_text("Camera is not open");
+    return;
+  }
+  if (status == STATUS_CAMERA_NOT_OPEN && s_camera_gone) {
+    return;
   }
   vibes_double_pulse();
   switch (status) {

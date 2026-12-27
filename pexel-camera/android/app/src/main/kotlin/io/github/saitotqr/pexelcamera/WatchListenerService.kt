@@ -15,11 +15,19 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 import java.util.UUID
 
 class WatchListenerService : BasePebbleListenerService() {
     private val sender by lazy { DefaultPebbleSender(applicationContext) }
     private var stream: Job? = null
+
+    // Kept outside the stream because the watch restarts the stream with a new HELLO every 5 seconds
+    // without images, and that must not trigger another reopen or another alert.
+    @Volatile private var reopenAttempted = false
+    @Volatile private var goneNotified = false
+    @Volatile private var missingSince: TimeSource.Monotonic.ValueTimeMark? = null
 
     override suspend fun onMessageReceived(
         watchappUUID: UUID,
@@ -42,11 +50,16 @@ class WatchListenerService : BasePebbleListenerService() {
     }
 
     override fun onAppOpened(watchappUUID: UUID, watch: WatchIdentifier) {
-        if (watchappUUID == Protocol.WATCHAPP_UUID) CameraA11yService.instance?.openCamera()
+        if (watchappUUID != Protocol.WATCHAPP_UUID) return
+        resetCameraTracking()
+        reopenAttempted = true
+        CameraA11yService.instance?.openCamera()
     }
 
     override fun onAppClosed(watchappUUID: UUID, watch: WatchIdentifier) {
-        if (watchappUUID == Protocol.WATCHAPP_UUID) stream?.cancel()
+        if (watchappUUID != Protocol.WATCHAPP_UUID) return
+        stream?.cancel()
+        resetCameraTracking()
     }
 
     override fun onDestroy() {
@@ -83,9 +96,11 @@ class WatchListenerService : BasePebbleListenerService() {
         while (currentCoroutineContext().isActive) {
             val viewfinder = CameraA11yService.instance?.captureViewfinder()
             if (viewfinder == null) {
+                handleMissingViewfinder(watch)
                 delay(IDLE_MS)
                 continue
             }
+            resetCameraTracking()
             val frame = withContext(Dispatchers.Default) {
                 try {
                     FrameRenderer.render(viewfinder, screen, fit)
@@ -95,6 +110,30 @@ class WatchListenerService : BasePebbleListenerService() {
             }
             if (!sendFrame(watch, frame, chunkSize)) return
         }
+    }
+
+    // A failed capture while Pixel Camera is on screen is not "gone": only a missing window counts.
+    private suspend fun handleMissingViewfinder(watch: WatchIdentifier) {
+        val service = CameraA11yService.instance
+        if (service == null || service.isCameraOnScreen()) {
+            missingSince = null
+            return
+        }
+        val since = missingSince ?: TimeSource.Monotonic.markNow().also { missingSince = it }
+        if (!reopenAttempted) {
+            reopenAttempted = true
+            service.openCamera()
+        }
+        if (!goneNotified && since.elapsedNow() >= REOPEN_WAIT) {
+            goneNotified = true
+            sendStatus(watch, Protocol.STATUS_CAMERA_GONE)
+        }
+    }
+
+    private fun resetCameraTracking() {
+        reopenAttempted = false
+        goneNotified = false
+        missingSince = null
     }
 
     private suspend fun sendFrame(watch: WatchIdentifier, frame: ByteArray, chunkSize: Int): Boolean {
@@ -133,6 +172,7 @@ class WatchListenerService : BasePebbleListenerService() {
     private companion object {
         const val TAG = "WatchListener"
         const val IDLE_MS = 500L
+        val REOPEN_WAIT = 3.seconds
         val STOPPING_RESULTS = setOf(
             null,
             TransmissionResult.FailedWatchNotConnected,

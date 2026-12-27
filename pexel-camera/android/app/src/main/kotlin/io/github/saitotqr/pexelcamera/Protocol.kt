@@ -25,6 +25,7 @@ object Protocol {
     const val STATUS_INCOMPATIBLE = 3
     const val STATUS_ACCESSIBILITY_OFF = 4
     const val STATUS_ZOOM_UNAVAILABLE = 5
+    const val STATUS_CAMERA_GONE = 6
 
     const val PROTOCOL_VERSION = 1
 }
