@@ -38,6 +38,8 @@ class CameraA11yService : AccessibilityService() {
 
     override fun onInterrupt() {}
 
+    fun isCameraOnScreen(): Boolean = cameraRoot() != null
+
     fun openCamera() {
         if (cameraRoot() != null) return
         val intent = packageManager.getLaunchIntentForPackage(PIXEL_CAMERA) ?: return

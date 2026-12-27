@@ -33,7 +33,8 @@
       "FRAME_DATA": 11,
       "SHUTTER": 20,
       "STATUS": 21,
-      "ZOOM": 22
+      "ZOOM": 22,
+      "OPEN_CAMERA": 23
     },
     "resources": {
       "media": []
