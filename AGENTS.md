@@ -1,87 +1,87 @@
 # AGENTS.md
 
-Pebble のウォッチアプリと、Pebble Index 01（指輪）まわりのツールを集めたリポジトリ。ディレクトリごとに独立していて、共通のビルドは無い。どれも1つのことだけをするアプリにする。
+Pebble watchapps and tools for the Pebble Index 01 ring. Each directory is independent and there is no shared build. Every app does a single thing; keep it that way.
 
-| ディレクトリ | 中身 | 出し先 |
+| Directory | What it is | Ships to |
 |---|---|---|
-| `pindex01/` | 話した言葉を Pebble アプリの Index に保存する | Pebble ストア |
-| `pebble2agent/` | 話した言葉を AI エージェントなどに送るアプリの雛形。1つの送り先に1アプリ | Pebble ストア |
-| `pexel-camera/` | Pixel カメラのファインダーをウォッチに出す。ウォッチアプリと Android アプリの組 | GitHub Releases |
-| `pebble-index01-slackhook/` | Index 01 の音声メモを Slack に流し、質問には Claude が答える Go の関数 | Google Cloud |
+| `pindex01/` | Saves what you say to Index in the Pebble app | Pebble store |
+| `pebble2agent/` | Template for apps that send what you say to an AI agent or similar. One app per destination. | Pebble store |
+| `pexel-camera/` | Shows the Pixel Camera viewfinder on the watch. A watchapp plus an Android app. | GitHub Releases |
+| `pebble-index01-slackhook/` | Go function that posts Index 01 voice notes to Slack and has Claude answer questions | Google Cloud |
 
-## コマンド
+## Commands
 
-各ディレクトリで実行する。`task` で一覧が出る。
+Run these in each project's directory. `task` lists everything.
 
 ```sh
-task test                                    # どのディレクトリにもある
-task build                                   # pebble2agent は AGENT=<key> を付ける
-task install                                 # USB でつないだスマホ経由で実機に入れる
+task test                                    # In every directory
+task build                                   # pebble2agent needs AGENT=<key>
+task install                                 # Installs on a real watch through a phone connected over USB
 task emulator PLATFORM=gabbro
 
-node --test test/request.test.js             # 1ファイルだけ（pebble2agent/、pindex01/watch/）
+node --test test/request.test.js             # A single file (pebble2agent/, pindex01/watch/)
 ./gradlew testDebugUnitTest --tests '*FramingTest'   # pexel-camera/android/
 go test -run TestName ./...                  # pebble-index01-slackhook/
 ```
 
-ウォッチアプリには pebble-tool と Pebble SDK、`pexel-camera` には Android SDK と JDK 17 も要る。
+`build`, `install` and `emulator` are for the watchapps, which need pebble-tool and the Pebble SDK. `pexel-camera` also needs the Android SDK and JDK 17.
 
-## 仕組み
+## How it works
 
-- ウォッチアプリは C（`watch/src/c/main.c`）で録音と表示、PebbleKit JS（`watch/src/pkjs/`）で `Pebble.invokeAction` を呼ぶ。サインインや保存は Pebble アプリのプラグインが受け持ち、アプリは API キーを持たない
-- ウォッチとスマホは AppMessage でつながる。キーは `watch/package.json` の `messageKeys`
-- `pebble2agent` の `build/<key>/` は、`tools/variant.mjs` が `watch/` と `agents/<key>.json` から作る。直すのは `watch/` と `agents/` で、`build/` は直さない。`src/c/agent.h` と `src/pkjs/agent.js` も生成物
-- 送信は届いたか分からないとき（時間切れなど）に送り直さない。二重に送らないため
-- `pexel-camera` の `messageKeys` の番号は `Protocol.kt` と揃える（`ProtocolTest` が確かめる）。Pixel カメラの部品の ID は `CameraA11yService.kt` だけに置く
-- `pebble-index01-slackhook` は、同じ Claude セッションへの書き込みをプロセス内のロックで直列にしている。`--max-instances=1` が前提
+- In `pindex01` and `pebble2agent`, C (`watch/src/c/main.c`) handles recording and display, and PebbleKit JS (`watch/src/pkjs/`) calls `Pebble.invokeAction`. Plugins in the Pebble app handle signing in and saving, so the apps hold no API keys.
+- The watch and phone talk over AppMessage. The keys are `messageKeys` in `watch/package.json`.
+- `tools/variant.mjs` generates `pebble2agent/build/<key>/` from `watch/` and `agents/<key>.json`. Edit `watch/` and `agents/`, never `build/`. `src/c/agent.h` and `src/pkjs/agent.js` are generated too.
+- When it is unclear whether a message arrived, such as after a timeout, `pebble2agent` does not resend it, so nothing is sent twice.
+- In `pexel-camera`, the `messageKeys` numbers must match `Protocol.kt`, which `ProtocolTest` checks. Pixel Camera's view IDs belong only in `CameraA11yService.kt`.
+- `pebble-index01-slackhook` serializes writes to the shared Claude session with an in-process lock, which relies on `--max-instances=1`.
 
-## ストアに出す（pindex01、pebble2agent）
+## Releasing to the Pebble store (pindex01, pebble2agent)
 
-1. 版を上げる。`pindex01` は `watch/package.json`、`pebble2agent` は `agents/<key>.json` の `version`。`task test` と `task build` を通す
-2. `pebble login --status` が `Developer link: linked` か確かめる。違えば `pebble login`（ブラウザでのサインインが要る）
-3. 出す。リリースノートは英語
-   - `pindex01/watch` で `pebble publish --non-interactive --is-published --no-gif-all-platforms --release-notes "<notes>"`。スクリーンショットを替えるときだけ `--screenshots <png>... --replace-screenshots` を足す
-   - `pebble2agent` で `task publish AGENT=<key> NOTES="<notes>"`
-4. ストアの API で、版が上がり、スクリーンショットの枚数と `source` が変わっていないことを確かめる。`<id>` はストアの URL の末尾で、CDN のキャッシュを避けるために `t` を付ける
+1. Bump `version`: in `watch/package.json` for `pindex01`, in `agents/<key>.json` for `pebble2agent`. Make sure `task test` and `task build` pass.
+2. Check that `pebble login --status` says `Developer link: linked`. If not, run `pebble login`, which needs a sign-in in the browser.
+3. Publish, with release notes in English.
+   - In `pindex01/watch`: `pebble publish --non-interactive --is-published --no-gif-all-platforms --release-notes "<notes>"`. Add `--screenshots <png>... --replace-screenshots` only when replacing the screenshots.
+   - In `pebble2agent`: `task publish AGENT=<key> NOTES="<notes>"`
+4. Check with the store API that the version went up and that the number of screenshots and `source` did not change. `<id>` is the end of the store URL, and `t` avoids the CDN cache.
 
    ```sh
    curl -s "https://appstore-api.repebble.com/api/v1/apps/id/<id>?hardware=gabbro&t=$RANDOM" | python3 -c "import json,sys; a=json.load(sys.stdin)['data'][0]; print(a['title'], a['latest_release']['version'], len(a.get('screenshot_images') or []), repr(a.get('source')))"
    ```
 
-- `--non-interactive` を付けないと対話で止まる
-- 2回目以降の `pebble publish` で送れるのは、版・リリースノート・公開するか・スクリーンショットの置き換えだけ
-- 初めて出すアプリには `--name` `--category` `--description` `--screenshots` `--source` も付ける
+- Without `--non-interactive`, the command stops at a prompt.
+- After the first release, `pebble publish` can only send the version, release notes, visibility and replacement screenshots.
+- A new app also needs `--name`, `--category`, `--description`, `--screenshots` and `--source`.
 
-## ストアの説明文を書き換える
+## Updating a store description
 
-説明文はリリースでは変わらない。`store/` の `description.txt` を直したら、`pebble app-update`（pebble-tool 5.5.0 以上）で送る。版は上げなくてよい。
+A release does not change the description. After editing `description.txt` under `store/`, send it with `pebble app-update` (pebble-tool 5.5.0 or later). No version bump is needed.
 
-1. 今の掲載を保存し、`title` が対象のアプリか確かめる
+1. Save the current listing and check that `title` is the app you mean to change.
 
    ```sh
    pebble app-update --app-id <id> > listing-before.json
    ```
 
-2. 書き換える
+2. Update it.
 
    ```sh
    pebble app-update --app-id <id> --description "$(cat <description.txt>)"
    ```
 
-3. 上の curl で `a['description']` も出し、新しい文が入ったことと、ほかの項目が変わっていないことを確かめる
+3. Run the curl above, printing `a['description']` as well. Check that the new text is there and nothing else changed.
 
-- 渡した項目だけが変わる。`--name` `--website` `--source` `--category` `--icon-small` `--icon-large` も使える
-- `app-update` が無い・401 になるときは `uv tool upgrade pebble-tool` と `pebble login` をやり直す
+- Only the fields you pass change. `--name`, `--website`, `--source`, `--category`, `--icon-small` and `--icon-large` work too.
+- If `app-update` is missing or returns 401, upgrade pebble-tool and run `pebble login` again.
 
-## Pexel Camera を出す
+## Releasing Pexel Camera
 
-`pexel-camera/` で行う。
+Work in `pexel-camera/`.
 
-1. `watch/package.json` の `version` を上げて main に push する。APK の `versionName` と `versionCode` もここから決まる
-2. `task publish NOTES="<notes>"`。テストのあと、署名した APK と pbw を `pexel-camera-v<version>` の GitHub Release に付ける
+1. Bump `version` in `watch/package.json` and push to main. The APK's `versionName` and `versionCode` come from it.
+2. Run `task publish NOTES="<notes>"`. It runs the tests, then attaches the signed APK and the pbw to a GitHub release named `pexel-camera-v<version>`.
 
-署名鍵は `~/.config/pexel-camera/` に置く（`task keystore` で最初に1回だけ作る）。別の鍵で署名した APK では、入れてあるアプリを更新できない。
+The signing key lives in `~/.config/pexel-camera/`. Create it once with `task keystore`. An APK signed with a different key can't update an installed app.
 
-## 規約
+## Conventions
 
-- README とストアの文章は英語、`AGENTS.md` と `PLAN.md` は日本語
+- READMEs, `AGENTS.md` and store text are in English. `PLAN.md` is in Japanese.
