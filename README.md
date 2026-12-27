@@ -13,6 +13,10 @@ Apps for [Pebble](https://repebble.com/) watches and the Pebble Index 01 ring. E
 | [Pexel Camera](./pexel-camera) | Shows the Pixel Camera viewfinder on the watch, with shutter and zoom on the buttons | [Releases](https://github.com/saitota/pebbleapps/releases?q=pexel-camera) |
 | [pebble-index01-slackhook](./pebble-index01-slackhook) | Posts Index 01 voice notes to Slack, and answers questions with Claude | Deploy to Google Cloud |
 
+## Feedback
+
+Found a problem or have an idea? Feel free to [open an issue](https://github.com/saitota/pebbleapps/issues), in English or Japanese.
+
 ## Development
 
 The watchapps need the [Pebble SDK](https://developer.repebble.com/sdk/), and every project uses [Task](https://taskfile.dev/). Run `task` in a project's directory to list its commands. Each README covers the rest.
