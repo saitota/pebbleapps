@@ -1,13 +1,12 @@
 # AGENTS.md
 
-Pebble watchapps and tools for the Pebble Index 01 ring. Each directory is independent and there is no shared build. Every app does a single thing; keep it that way.
+Pebble watchapps. Each directory is independent and there is no shared build. Every app does a single thing; keep it that way.
 
 | Directory | What it is | Ships to |
 |---|---|---|
 | `pindex01/` | Saves what you say to Index in the Pebble app | Pebble store |
 | `pebble2agent/` | Template for apps that send what you say to an AI agent or similar. One app per destination. | Pebble store |
 | `pexel-camera/` | Shows the Pixel Camera viewfinder on the watch. A watchapp plus an Android app. | GitHub Releases |
-| `pebble-index01-slackhook/` | Go function that posts Index 01 voice notes to Slack and has Claude answer questions | Google Cloud |
 
 ## Commands
 
@@ -21,10 +20,9 @@ task emulator PLATFORM=gabbro
 
 node --test test/request.test.js             # A single file (pebble2agent/, pindex01/watch/)
 ./gradlew testDebugUnitTest --tests '*FramingTest'   # pexel-camera/android/
-go test -run TestName ./...                  # pebble-index01-slackhook/
 ```
 
-`build`, `install` and `emulator` are for the watchapps, which need pebble-tool and the Pebble SDK. `pexel-camera` also needs the Android SDK and JDK 17.
+Building and running need pebble-tool and the Pebble SDK. `pexel-camera` also needs the Android SDK and JDK 17.
 
 ## How it works
 
@@ -33,7 +31,6 @@ go test -run TestName ./...                  # pebble-index01-slackhook/
 - `tools/variant.mjs` generates `pebble2agent/build/<key>/` from `watch/` and `agents/<key>.json`. Edit `watch/` and `agents/`, never `build/`. `src/c/agent.h` and `src/pkjs/agent.js` are generated too.
 - When it is unclear whether a message arrived, such as after a timeout, `pebble2agent` does not resend it, so nothing is sent twice.
 - In `pexel-camera`, the `messageKeys` numbers must match `Protocol.kt`, which `ProtocolTest` checks. Pixel Camera's view IDs belong only in `CameraA11yService.kt`.
-- `pebble-index01-slackhook` serializes writes to the shared Claude session with an in-process lock, which relies on `--max-instances=1`.
 
 ## Releasing to the Pebble store (pindex01, pebble2agent)
 

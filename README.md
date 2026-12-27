@@ -1,6 +1,6 @@
 # pebbleapps
 
-Apps for [Pebble](https://repebble.com/) watches and the Pebble Index 01 ring. Each one does a single thing.
+Apps for [Pebble](https://repebble.com/) watches. Each one does a single thing.
 
 | App | What it does | Get it |
 |---|---|---|
@@ -11,7 +11,6 @@ Apps for [Pebble](https://repebble.com/) watches and the Pebble Index 01 ring. E
 | [Pebble2GrokBot](./pebble2agent) | Sends what you say to Grok Bot and shows the reply on the watch | [Store](https://apps.repebble.com/d9952e0ac26a4a85960234e7) |
 | [Pebble2GoogleTasks](./pebble2agent) | Adds what you say to Google Tasks | [Store](https://apps.repebble.com/0f3dcd2b60ed4a5689a271fc) |
 | [Pexel Camera](./pexel-camera) | Shows the Pixel Camera viewfinder on the watch, with shutter and zoom on the buttons | [Releases](https://github.com/saitota/pebbleapps/releases?q=pexel-camera) |
-| [pebble-index01-slackhook](./pebble-index01-slackhook) | Posts Index 01 voice notes to Slack, and answers questions with Claude | Deploy to Google Cloud |
 
 ## Feedback
 
@@ -19,7 +18,7 @@ Found a problem or have an idea? Feel free to [open an issue](https://github.com
 
 ## Development
 
-The watchapps need the [Pebble SDK](https://developer.repebble.com/sdk/), and every project uses [Task](https://taskfile.dev/). Run `task` in a project's directory to list its commands. Each README covers the rest.
+The apps need the [Pebble SDK](https://developer.repebble.com/sdk/) and [Task](https://taskfile.dev/). Run `task` in a project's directory to list its commands. Each README covers the rest.
 
 Some development notes (`PLAN.md`), task descriptions and code comments are in Japanese.
 
