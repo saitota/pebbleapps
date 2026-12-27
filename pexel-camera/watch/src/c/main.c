@@ -63,6 +63,11 @@ static void show_text(const char *text) {
 
 static void hide_text(void *context) {
   s_hide_text_timer = NULL;
+  // A brief message over the blanked image must not leave the screen black with nothing on it.
+  if (s_camera_gone) {
+    text_layer_set_text(s_text_layer, "Camera is not open");
+    return;
+  }
   layer_set_hidden(text_layer_get_layer(s_text_layer), true);
 }
 
