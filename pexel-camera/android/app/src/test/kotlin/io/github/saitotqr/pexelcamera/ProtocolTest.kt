@@ -23,6 +23,7 @@ class ProtocolTest {
             "SHUTTER" to Protocol.KEY_SHUTTER,
             "STATUS" to Protocol.KEY_STATUS,
             "ZOOM" to Protocol.KEY_ZOOM,
+            "OPEN_CAMERA" to Protocol.KEY_OPEN_CAMERA,
         )
         assertEquals(expected, keys)
     }

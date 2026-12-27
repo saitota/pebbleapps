@@ -24,8 +24,7 @@ class WatchListenerService : BasePebbleListenerService() {
     private var stream: Job? = null
 
     // Kept outside the stream because the watch restarts the stream with a new HELLO every 5 seconds
-    // without images, and that must not trigger another reopen or another alert.
-    @Volatile private var reopenAttempted = false
+    // without images, and that must not trigger another alert.
     @Volatile private var goneNotified = false
     @Volatile private var missingSince: TimeSource.Monotonic.ValueTimeMark? = null
 
@@ -46,14 +45,21 @@ class WatchListenerService : BasePebbleListenerService() {
         if (data.containsKey(Protocol.KEY_ZOOM) && CameraA11yService.instance?.stepZoom(data.int(Protocol.KEY_ZOOM)) != true) {
             coroutineScope.launch { sendStatus(watch, Protocol.STATUS_ZOOM_UNAVAILABLE) }
         }
+        if (data.containsKey(Protocol.KEY_OPEN_CAMERA)) {
+            val service = CameraA11yService.instance
+            if (service == null) {
+                coroutineScope.launch { sendStatus(watch, Protocol.STATUS_ACCESSIBILITY_OFF) }
+            } else {
+                openCamera(service)
+            }
+        }
         return ReceiveResult.Ack
     }
 
     override fun onAppOpened(watchappUUID: UUID, watch: WatchIdentifier) {
         if (watchappUUID != Protocol.WATCHAPP_UUID) return
         resetCameraTracking()
-        reopenAttempted = true
-        CameraA11yService.instance?.openCamera()
+        CameraA11yService.instance?.let(::openCamera)
     }
 
     override fun onAppClosed(watchappUUID: UUID, watch: WatchIdentifier) {
@@ -112,6 +118,14 @@ class WatchListenerService : BasePebbleListenerService() {
         }
     }
 
+    // Pixel Camera is never reopened on its own: it would cover Photos or an incoming call.
+    // The watch asks for it with OPEN_CAMERA instead.
+    private fun openCamera(service: CameraA11yService) {
+        // Pixel Camera takes a moment to start, and that must not count as leaving the screen.
+        missingSince = TimeSource.Monotonic.markNow() + LAUNCH_WAIT
+        service.openCamera()
+    }
+
     // A failed capture while Pixel Camera is on screen is not "gone": only a missing window counts.
     private suspend fun handleMissingViewfinder(watch: WatchIdentifier) {
         val service = CameraA11yService.instance
@@ -120,18 +134,12 @@ class WatchListenerService : BasePebbleListenerService() {
             return
         }
         val since = missingSince ?: TimeSource.Monotonic.markNow().also { missingSince = it }
-        if (!reopenAttempted) {
-            reopenAttempted = true
-            service.openCamera()
-        }
-        if (!goneNotified && since.elapsedNow() >= REOPEN_WAIT) {
-            goneNotified = true
-            sendStatus(watch, Protocol.STATUS_CAMERA_GONE)
+        if (!goneNotified && since.elapsedNow() >= GONE_WAIT) {
+            goneNotified = sendStatus(watch, Protocol.STATUS_CAMERA_GONE) == TransmissionResult.Success
         }
     }
 
     private fun resetCameraTracking() {
-        reopenAttempted = false
         goneNotified = false
         missingSince = null
     }
@@ -153,9 +161,8 @@ class WatchListenerService : BasePebbleListenerService() {
         return true
     }
 
-    private suspend fun sendStatus(watch: WatchIdentifier, status: Int) {
+    private suspend fun sendStatus(watch: WatchIdentifier, status: Int): TransmissionResult? =
         send(watch, mapOf(Protocol.KEY_STATUS to PebbleDictionaryItem.UInt8(status.toUByte())))
-    }
 
     private suspend fun send(watch: WatchIdentifier, data: PebbleDictionary): TransmissionResult? =
         sender.sendDataToPebble(Protocol.WATCHAPP_UUID, data, listOf(watch))?.get(watch)
@@ -172,7 +179,8 @@ class WatchListenerService : BasePebbleListenerService() {
     private companion object {
         const val TAG = "WatchListener"
         const val IDLE_MS = 500L
-        val REOPEN_WAIT = 3.seconds
+        val GONE_WAIT = 1.seconds
+        val LAUNCH_WAIT = 2.seconds
         val STOPPING_RESULTS = setOf(
             null,
             TransmissionResult.FailedWatchNotConnected,

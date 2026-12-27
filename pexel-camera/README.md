@@ -62,7 +62,7 @@ Unlock the phone, hold it upright, and open Pexel Camera from the watch's app li
 - If the watchapp and the Android app use different protocol versions, the watch shows "Update the watch and phone apps".
 - If accessibility is off, the watch shows "Turn on Pexel Camera on phone".
 - Opening the watchapp brings Pixel Camera to the front on the phone. No images are sent while another app is in front.
-- If Pixel Camera leaves the screen while the watchapp is open, the Android app opens it again once. If it is still not on screen after 3 seconds, for example because the phone is locked, the watch vibrates once and shows "Camera is not open" in place of the last image until images arrive again. Closing the watchapp stops the reopening.
+- If Pixel Camera leaves the screen while the watchapp is open, for example because you opened Photos or locked the phone, the watch vibrates once after about 1 second and shows "Camera closed" in place of the last image. While that message is shown, Select opens Pixel Camera on the phone again instead of taking a photo. The message stays until images arrive again.
 - The watch gets 1 or 2 images per second.
 
 ## Privacy

@@ -8,6 +8,7 @@
 #define PERSIST_KEY_FIT 1
 #define PROTOCOL_VERSION 1
 #define GUIDE_ROWS 3
+#define CAMERA_GONE_TEXT "Camera closed\nSelect to reopen"
 
 static const char *const GUIDE_LABELS[GUIDE_ROWS] = {"Zoom +", "Shutter", "Zoom -"};
 
@@ -65,7 +66,7 @@ static void hide_text(void *context) {
   s_hide_text_timer = NULL;
   // A brief message over the blanked image must not leave the screen black with nothing on it.
   if (s_camera_gone) {
-    text_layer_set_text(s_text_layer, "Camera is not open");
+    text_layer_set_text(s_text_layer, CAMERA_GONE_TEXT);
     return;
   }
   layer_set_hidden(text_layer_get_layer(s_text_layer), true);
@@ -188,12 +189,13 @@ static void receive_status(uint8_t status) {
   }
   if (status == STATUS_CAMERA_GONE) {
     // Black replaces the old image, and the message stays until the next full frame.
+    // Until then Select reopens Pixel Camera instead of taking a photo.
     s_camera_gone = true;
     memset(gbitmap_get_data(s_frame), 0, s_frame_size);
     layer_mark_dirty(bitmap_layer_get_layer(s_bitmap_layer));
     dismiss_guide();
     vibes_short_pulse();
-    show_text("Camera is not open");
+    show_text(CAMERA_GONE_TEXT);
     return;
   }
   if (status == STATUS_CAMERA_NOT_OPEN && s_camera_gone) {
@@ -236,7 +238,7 @@ static void outbox_failed(DictionaryIterator *iter, AppMessageResult reason, voi
 
 static void select_click(ClickRecognizerRef recognizer, void *context) {
   dismiss_guide();
-  send_int8(MESSAGE_KEY_SHUTTER, 1);
+  send_int8(s_camera_gone ? MESSAGE_KEY_OPEN_CAMERA : MESSAGE_KEY_SHUTTER, 1);
 }
 
 static void select_long_click(ClickRecognizerRef recognizer, void *context) {

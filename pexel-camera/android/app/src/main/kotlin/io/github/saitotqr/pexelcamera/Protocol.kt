@@ -18,6 +18,7 @@ object Protocol {
     const val KEY_SHUTTER = 20u
     const val KEY_STATUS = 21u
     const val KEY_ZOOM = 22u
+    const val KEY_OPEN_CAMERA = 23u
 
     const val STATUS_OK = 0
     const val STATUS_CAMERA_NOT_OPEN = 1
