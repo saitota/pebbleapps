@@ -8,7 +8,6 @@
 #define PERSIST_KEY_FIT 1
 #define PROTOCOL_VERSION 1
 #define GUIDE_ROWS 3
-#define CAMERA_GONE_TEXT "Camera closed\nSelect to reopen"
 
 static const char *const GUIDE_LABELS[GUIDE_ROWS] = {"Zoom +", "Shutter", "Zoom -"};
 
@@ -26,6 +25,7 @@ static Window *s_window;
 static BitmapLayer *s_bitmap_layer;
 static TextLayer *s_text_layer;
 static Layer *s_guide_layer;
+static Layer *s_camera_gone_layer;
 static GBitmap *s_frame;
 #ifdef PBL_COLOR
 static GColor s_palette[4];
@@ -64,17 +64,17 @@ static void show_text(const char *text) {
 
 static void hide_text(void *context) {
   s_hide_text_timer = NULL;
-  // A brief message over the blanked image must not leave the screen black with nothing on it.
-  if (s_camera_gone) {
-    text_layer_set_text(s_text_layer, CAMERA_GONE_TEXT);
-    return;
-  }
   layer_set_hidden(text_layer_get_layer(s_text_layer), true);
 }
 
 static void show_text_briefly(const char *text) {
   show_text(text);
   s_hide_text_timer = app_timer_register(STATUS_SHOW_MS, hide_text, NULL);
+}
+
+static void set_camera_gone(bool gone) {
+  s_camera_gone = gone;
+  layer_set_hidden(s_camera_gone_layer, !gone);
 }
 
 static void hide_guide(void *context) {
@@ -157,11 +157,7 @@ static void receive_frame(Tuple *offset, Tuple *data) {
   memcpy(gbitmap_get_data(s_frame) + start, data->value->data, data->length);
   if (start + data->length == s_frame_size) {
     layer_mark_dirty(bitmap_layer_get_layer(s_bitmap_layer));
-    if (s_camera_gone) {
-      s_camera_gone = false;
-      cancel(&s_hide_text_timer);
-      layer_set_hidden(text_layer_get_layer(s_text_layer), true);
-    }
+    set_camera_gone(false);
     if (!s_hide_text_timer) {
       layer_set_hidden(text_layer_get_layer(s_text_layer), true);
     }
@@ -190,12 +186,13 @@ static void receive_status(uint8_t status) {
   if (status == STATUS_CAMERA_GONE) {
     // Black replaces the old image, and the message stays until the next full frame.
     // Until then Select reopens Pixel Camera instead of taking a photo.
-    s_camera_gone = true;
+    set_camera_gone(true);
     memset(gbitmap_get_data(s_frame), 0, s_frame_size);
     layer_mark_dirty(bitmap_layer_get_layer(s_bitmap_layer));
     dismiss_guide();
     vibes_short_pulse();
-    show_text(CAMERA_GONE_TEXT);
+    cancel(&s_hide_text_timer);
+    hide_text(NULL);
     return;
   }
   if (status == STATUS_CAMERA_NOT_OPEN && s_camera_gone) {
@@ -320,24 +317,38 @@ static void draw_label(GContext *ctx, const char *text, GFont font, GRect box, G
   graphics_draw_text(ctx, text, font, box, GTextOverflowModeTrailingEllipsis, alignment, NULL);
 }
 
+static void draw_title(GContext *ctx, GRect bounds, const char *text) {
+  draw_label(ctx, text, fonts_get_system_font(FONT_KEY_GOTHIC_18_BOLD),
+             GRect(0, PBL_IF_ROUND_ELSE(14, 2), bounds.size.w, 24), GTextAlignmentCenter, accent());
+}
+
+static void draw_button(GContext *ctx, GRect bounds, int row, const char *text) {
+  GPoint dot = button_point(bounds, row);
+  draw_label(ctx, text, fonts_get_system_font(FONT_KEY_GOTHIC_24_BOLD), GRect(0, dot.y - 18, dot.x - 10, 32),
+             GTextAlignmentRight, GColorWhite);
+  graphics_context_set_fill_color(ctx, GColorBlack);
+  graphics_fill_circle(ctx, dot, 5);
+  graphics_context_set_fill_color(ctx, accent());
+  graphics_fill_circle(ctx, dot, 4);
+}
+
 static void draw_guide(Layer *layer, GContext *ctx) {
   GRect bounds = layer_get_bounds(layer);
   dim(ctx, bounds);
-  draw_label(ctx, "Pexel Camera", fonts_get_system_font(FONT_KEY_GOTHIC_18_BOLD),
-             GRect(0, PBL_IF_ROUND_ELSE(14, 2), bounds.size.w, 24), GTextAlignmentCenter, accent());
-  GFont font = fonts_get_system_font(FONT_KEY_GOTHIC_24_BOLD);
+  draw_title(ctx, bounds, "Pexel Camera");
   for (int row = 0; row < GUIDE_ROWS; row++) {
-    GPoint dot = button_point(bounds, row);
-    draw_label(ctx, GUIDE_LABELS[row], font, GRect(0, dot.y - 18, dot.x - 10, 32), GTextAlignmentRight, GColorWhite);
-    graphics_context_set_fill_color(ctx, GColorBlack);
-    graphics_fill_circle(ctx, dot, 5);
-    graphics_context_set_fill_color(ctx, accent());
-    graphics_fill_circle(ctx, dot, 4);
+    draw_button(ctx, bounds, row, GUIDE_LABELS[row]);
   }
   GPoint select = button_point(bounds, 1);
   draw_label(ctx, "Hold: Whole / Fill", fonts_get_system_font(FONT_KEY_GOTHIC_14_BOLD),
              GRect(0, select.y + 10, select.x - 10, 18), GTextAlignmentRight,
              PBL_IF_COLOR_ELSE(GColorLightGray, GColorWhite));
+}
+
+static void draw_camera_gone(Layer *layer, GContext *ctx) {
+  GRect bounds = layer_get_bounds(layer);
+  draw_title(ctx, bounds, "Camera closed");
+  draw_button(ctx, bounds, 1, "Reopen");
 }
 
 static void window_load(Window *window) {
@@ -347,6 +358,11 @@ static void window_load(Window *window) {
   s_bitmap_layer = bitmap_layer_create(bounds);
   bitmap_layer_set_bitmap(s_bitmap_layer, s_frame);
   layer_add_child(root, bitmap_layer_get_layer(s_bitmap_layer));
+
+  s_camera_gone_layer = layer_create(bounds);
+  layer_set_update_proc(s_camera_gone_layer, draw_camera_gone);
+  layer_set_hidden(s_camera_gone_layer, true);
+  layer_add_child(root, s_camera_gone_layer);
 
   GRect text_frame = GRect(0, 0, bounds.size.w, 48);
   grect_align(&text_frame, &bounds, GAlignCenter, false);
@@ -369,6 +385,7 @@ static void window_unload(Window *window) {
   cancel(&s_hide_text_timer);
   layer_destroy(s_guide_layer);
   text_layer_destroy(s_text_layer);
+  layer_destroy(s_camera_gone_layer);
   bitmap_layer_destroy(s_bitmap_layer);
 }
 
